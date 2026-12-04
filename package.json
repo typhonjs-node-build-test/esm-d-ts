@@ -1,7 +1,7 @@
 {
   "name": "@typhonjs-build-test/esm-d-ts",
   "description": "Generates bundled Typescript declaration files from Typescript & ESM source w/ JSDoc _or_ any file formats Typescript supports.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "author": "Michael Leahy <support@typhonjs.io> (https://github.com/typhonrt)",
   "type": "module",
   "bin": "./src/cli/index.js",
@@ -38,7 +38,7 @@
     "@typhonjs-plugin/manager": "^0.2.0",
     "@typhonjs-utils/file-util": "^0.3.0",
     "@typhonjs-utils/logger-color": "^0.2.0",
-    "@typhonjs-utils/object": "0.7.0",
+    "@typhonjs-utils/object": "^0.7.0",
     "@typhonjs-utils/package-json": "^0.7.0",
     "cytoscape": "^3.35.0",
     "comment-parser": "^1.4.0",
@@ -75,7 +75,7 @@
     "typescript": ">=6.0.0 <7"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "files": [
     "/src"
