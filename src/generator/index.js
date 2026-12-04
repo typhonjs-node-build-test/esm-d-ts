@@ -482,7 +482,17 @@ async function bundle(processedConfig, dtsEntryPathActual, jsdocModuleComments =
    plugins.push(
       alias({ entries: resolvePackageExports(processedConfig) }),
       alias({ entries: resolveLocalImports(processedConfig) }),
-      dts()
+      dts({
+         compilerOptions: {
+            // Explicitly use `Bundler` resolution as `rollup-plugin-dts` defaults to legacy Node10 resolution.
+            //
+            // Node10 does not honor package.json exports causing resolution failures for valid ESM packages without
+            // top-level main / types fields.
+            //
+            // See: https://github.com/Swatinem/rollup-plugin-dts/pull/374    (Feb 26 2006)
+            moduleResolution: ts.ModuleResolutionKind.Bundler
+         }
+      })
    );
 
    const rollupConfig = {
