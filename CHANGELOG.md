@@ -1,4 +1,7 @@
 # Changelog
+## Release 0.4.1
+- Dependency bump for various supporting packages including `es-module-lexer` enabling the latest lexer syntax.
+
 ## Release 0.4.0
 - Typescript `6.x+` support. For Typescript `5.x` please use `esm-d-ts` `0.3.x`.
 

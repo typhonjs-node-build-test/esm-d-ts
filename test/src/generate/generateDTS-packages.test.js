@@ -1,8 +1,6 @@
 /* eslint no-undef: "off" */
 import fs               from 'fs-extra';
 
-import ts               from 'typescript';
-
 import {
    beforeAll,
    expect,

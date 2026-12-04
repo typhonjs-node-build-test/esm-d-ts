@@ -482,7 +482,17 @@ async function bundle(processedConfig, dtsEntryPathActual, jsdocModuleComments =
    plugins.push(
       alias({ entries: resolvePackageExports(processedConfig) }),
       alias({ entries: resolveLocalImports(processedConfig) }),
-      dts()
+      dts({
+         compilerOptions: {
+            // Explicitly use `Bundler` resolution as `rollup-plugin-dts` defaults to legacy Node10 resolution.
+            //
+            // Node10 does not honor package.json exports causing resolution failures for valid ESM packages without
+            // top-level main / types fields.
+            //
+            // See: https://github.com/Swatinem/rollup-plugin-dts/pull/374    (Feb 26 2006)
+            moduleResolution: ts.ModuleResolutionKind.Bundler
+         }
+      })
    );
 
    const rollupConfig = {
@@ -882,7 +892,7 @@ function isPackage(identifier)
  */
 async function parseFiles({ eventbus, generateConfig, compilerOptions, isTSMode, lexer = true })
 {
-   await init;
+   await init();
 
    const { packageObj, filepathUnix } = getPackageWithPath({ filepath: generateConfig.input });
 
@@ -1050,19 +1060,19 @@ async function parseFiles({ eventbus, generateConfig, compilerOptions, isTSMode,
          for (const data of imports)
          {
             /* v8 ignore next 1 */ // Skip if import target is not defined or is a dynamic import.
-            if (data.n === void 0 || data.d === -2) { continue; }
+            if (data.specifier === void 0 || data.type === 'import-meta') { continue; }
 
             // Stores original `imports` package alias if any.
             let packageAlias;
 
             // There is a local `imports` specifier so lookup and attempt to resolve via `resolve.exports` package.
-            if (data.n.startsWith('#'))
+            if (data.specifier.startsWith('#'))
             {
                let importpath;
 
                try
                {
-                  const result = resolvePkg.imports(packageObj, data.n, generateConfig.conditionImports);
+                  const result = resolvePkg.imports(packageObj, data.specifier, generateConfig.conditionImports);
 
                   if (Array.isArray(result) && result.length)
                   {
@@ -1080,14 +1090,14 @@ async function parseFiles({ eventbus, generateConfig, compilerOptions, isTSMode,
                         {
                            importpath = fullpath;
 
-                           if (!localPackageImports.has(data.n)) { localPackageImports.set(data.n, fullpath); }
+                           if (!localPackageImports.has(data.specifier)) { localPackageImports.set(data.specifier, fullpath); }
                         }
                         else
                         {
-                           if (!unresolvedImports.has(data.n))
+                           if (!unresolvedImports.has(data.specifier))
                            {
-                              unresolvedImports.set(data.n,
-                               `Imports specifier '${data.n}' in package imports did not resolve to an existing file: ${
+                              unresolvedImports.set(data.specifier,
+                               `Imports specifier '${data.specifier}' in package imports did not resolve to an existing file: ${
                                 resultValue}.`);
                            }
                         }
@@ -1095,51 +1105,51 @@ async function parseFiles({ eventbus, generateConfig, compilerOptions, isTSMode,
                      else if (isPackage(resultValue))
                      {
                         // Store the original identifier in case it is an `imports` package alias.
-                        packageAlias = data.n;
+                        packageAlias = data.specifier;
                         importpath = resultValue;
                      }
                      /* v8 ignore next 8 */ // `resolve.exports` throws on error, but this is a sanity catch all.
                   }
                   else
                   {
-                     if (!unresolvedImports.has(data.n))
+                     if (!unresolvedImports.has(data.specifier))
                      {
-                        unresolvedImports.set(data.n, `Missing '${data.n}' specifier in package imports.`);
+                        unresolvedImports.set(data.specifier, `Missing '${data.specifier}' specifier in package imports.`);
                      }
                   }
                }
                catch (err)
                {
                   // Unresolved import error
-                  if (!unresolvedImports.has(data.n))
+                  if (!unresolvedImports.has(data.specifier))
                   {
-                     unresolvedImports.set(data.n, `Missing '${data.n}' specifier in package imports.`);
+                     unresolvedImports.set(data.specifier, `Missing '${data.specifier}' specifier in package imports.`);
                   }
                }
 
                // Set actual value after `imports` lookup.
-               if (importpath) { data.n = importpath; }
+               if (importpath) { data.specifier = importpath; }
             }
 
             /* v8 ignore next 5 */ // Not common - Hard to automate absolute path tests.
-            if (upath.isAbsolute(data.n))
+            if (upath.isAbsolute(data.specifier))
             {
-               toParseFiles.add(data.n);
+               toParseFiles.add(data.specifier);
                continue;
             }
-            else if (data.n.startsWith('.'))
+            else if (data.specifier.startsWith('.'))
             {
-               toParseFiles.add(upath.resolve(dirpath, data.n));
+               toParseFiles.add(upath.resolve(dirpath, data.specifier));
                continue;
             }
 
-            const substring = fileData.substring(data.ss, data.se);
+            const substring = fileData.substring(data.importStart, data.importEnd);
 
             // Only add packages exported from the top level as part of the public contract.
-            if (topLevel && s_REGEX_EXPORT.exec(substring) && isPackage(data.n))
+            if (topLevel && s_REGEX_EXPORT.exec(substring) && isPackage(data.specifier))
             {
                // Save any package imports alias as the key / value is resolved package name.
-               packages.set(packageAlias ?? data.n, data.n);
+               packages.set(packageAlias ?? data.specifier, data.specifier);
             }
          }
       }
