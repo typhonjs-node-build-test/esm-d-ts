@@ -51,7 +51,7 @@ export type GenerateConfig = {
    /**
     * `resolve.exports` conditional options for `package.json` imports field type.
     */
-   conditionImports?: import('resolve.exports').Options;
+   conditionImports?: import('@es-joy/resolve.exports').Options;
 
    /**
     * Options for naive text replacement operating on the final bundled TS declaration file. The keys are converted
