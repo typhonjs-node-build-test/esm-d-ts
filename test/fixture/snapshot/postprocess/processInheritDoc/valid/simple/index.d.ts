@@ -25,6 +25,11 @@ declare class B extends A {
 /**
  * @inheritDoc
  */
-declare class C extends B {}
+declare class C extends B {
+  /**
+   * @inheritDoc
+   */
+  foo(a: any, b: any): void;
+}
 
 export { A, B, C };
