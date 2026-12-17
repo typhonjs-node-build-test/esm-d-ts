@@ -1,6 +1,4 @@
 // /* eslint no-undef: "off" */
-import ts         from 'typescript';
-
 import {
    expect,
    vi }           from 'vitest';
