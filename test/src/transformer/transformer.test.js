@@ -63,7 +63,8 @@ describe('Transformer - generateDTS()', () =>
       });
    });
 
-   describe('removePrivateStatic', () =>
+   // TODO: TS 7.1 solves this problem! Test can be removed. Keeping around temporarily.
+   describe.skip('removePrivateStatic (TS 7.1 solves!)', () =>
    {
       it('removePrivateStatic (false)', async () =>
       {
