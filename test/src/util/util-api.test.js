@@ -2,7 +2,7 @@
 /* eslint no-undef: "off" */
 
 import { parse }                 from 'comment-parser';
-import ts                        from 'typescript';
+import ts                        from '@typescript/typescript6';
 
 import {
    expect,

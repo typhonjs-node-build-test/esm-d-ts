@@ -36,7 +36,7 @@ import * as prettier             from 'prettier';
 import * as resolvePkg           from '@es-joy/resolve.exports';
 import { rollup }                from 'rollup';
 import dts                       from 'rollup-plugin-dts';
-import ts                        from 'typescript';
+import ts                        from '@typescript/typescript6';
 import upath                     from 'upath';
 
 import { DTSPluginManager }      from './plugins/DTSPluginManager.js';

@@ -1,4 +1,4 @@
-import ts   from 'typescript';
+import ts   from '@typescript/typescript6';
 
 /**
  * Provides a plugin for `esm-d-ts` to generate declarations for all Typescript file formats.

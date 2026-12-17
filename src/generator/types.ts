@@ -20,7 +20,7 @@ import type {
    CustomTransformerFactory,
    Diagnostic,
    SourceFile,
-   TransformerFactory }                from 'typescript';
+   TransformerFactory }                from '@typescript/typescript6';
 
 /**
  * Data used to generate the bundled TS declaration.

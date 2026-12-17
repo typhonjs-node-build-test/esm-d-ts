@@ -3,7 +3,7 @@ import fs                     from 'node:fs';
 import { isFile }             from '@typhonjs-utils/file-util';
 import { isIterable }         from '@typhonjs-utils/object';
 import { Project }            from 'ts-morph';
-import ts                     from 'typescript';
+import ts                     from '@typescript/typescript6';
 
 import { DependencyParser }   from './DependencyParser.js';
 import { GraphAnalysis }      from './GraphAnalysis.js';

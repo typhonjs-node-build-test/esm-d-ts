@@ -1,5 +1,5 @@
 import { isIterable }            from '@typhonjs-utils/object';
-import ts                        from 'typescript';
+import ts                        from '@typescript/typescript6';
 import { parseLeadingComments }  from '#util';
 
 /**
