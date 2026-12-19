@@ -2,7 +2,8 @@
 /* eslint no-undef: "off" */
 
 import { parse }                 from 'comment-parser';
-import ts                        from '@typescript/typescript6';
+import { SyntaxKind }            from 'typescript/ast';
+import * as factory              from 'typescript/ast/factory';
 
 import {
    expect,
@@ -159,24 +160,24 @@ describe('`util` exports', () =>
          //    foo(): boolean { return true; }
          // }
 
-         const node = ts.factory.createClassDeclaration(
-          [ts.factory.createToken(ts.SyntaxKind.ExportKeyword)],
-          ts.factory.createIdentifier('Test'),
-          void 0,
-          void 0,
-          [ts.factory.createMethodDeclaration(
-           void 0,
-           void 0,
-           ts.factory.createIdentifier('foo'),
-           void 0,
-           void 0,
-           [],
-           ts.factory.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
-           ts.factory.createBlock(
-            [ts.factory.createReturnStatement(ts.factory.createTrue())],
-            false
-           )
-          )]
+         const node = factory.createClassDeclaration(
+            [factory.createToken(SyntaxKind.ExportKeyword)],
+            factory.createIdentifier('Test'),
+            void 0,
+            void 0,
+            [factory.createMethodDeclaration(
+               void 0,
+               void 0,
+               factory.createIdentifier('foo'),
+               void 0,
+               void 0,
+               [],
+               factory.createKeywordTypeNode(SyntaxKind.BooleanKeyword),
+               factory.createBlock(
+                  [factory.createReturnStatement(factory.createKeywordExpression(SyntaxKind.TrueKeyword))],
+                  false
+               )
+            )]
          );
 
          logTSNode(node, 'info');

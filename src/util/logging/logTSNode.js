@@ -1,14 +1,18 @@
-import ts            from '@typescript/typescript6';
+import { API }       from 'typescript/sync';
 
 import { isObject }  from '@typhonjs-utils/object';
 
 import { logger }    from '#util';
 
 /**
+ * @import { Node }  from 'typescript/ast'
+ */
+
+/**
  * A convenience function to post a debug log message via the `logger` for a Typescript AST node. You may select other
  * valid log levels. This is handy when debugging AST transformer development.
  *
- * @param {ts.Node}  node - Typescript AST node to log.
+ * @param {Node}  node - TypeScript AST node to log.
  *
  * @param {'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'verbose' | 'trace'} [logLevel='debug'] Optional alternate
  *        logging level.
@@ -27,14 +31,17 @@ export function logTSNode(node, logLevel = 'debug')
       return;
    }
 
-   // Create a printer to print the node
-   const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
+   const api = new API();
 
-   // Create a source file to act as a context for printing
-   const sourceFile = ts.createSourceFile('null.ts', '', ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+   try
+   {
+      // Print the node using the native printer.
+      const result = api.printer.printNode(node);
 
-   // Print the node
-   const result = printer.printNode(ts.EmitHint.Unspecified, node, sourceFile);
-
-   logger[logLevel](result);
+      logger[logLevel](result);
+   }
+   finally
+   {
+      api.close();
+   }
 }
