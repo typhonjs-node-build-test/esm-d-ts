@@ -2,7 +2,7 @@
 /* eslint no-undef: "off" */
 
 import { parse }                 from 'comment-parser';
-import ts                        from '@typescript/typescript6';
+import * as factory              from 'typescript/ast/factory';
 
 import {
    expect,
@@ -58,7 +58,7 @@ describe('API Errors (util)', () =>
          vi.spyOn(console, 'log').mockImplementation((...args) => consoleLog.push(args));
 
          // Invalid log level.
-         logTSNode(ts.factory.createEmptyStatement(), 'bad');
+         logTSNode(factory.createEmptyStatement(), 'bad');
 
          vi.restoreAllMocks();
 
