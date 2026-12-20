@@ -42,7 +42,7 @@
     "@typhonjs-utils/package-json": "^0.7.0",
     "cytoscape": "^3.35.0",
     "comment-parser": "^1.4.0",
-    "es-module-lexer": "^3.0.5",
+    "es-module-lexer": "^3.0.0",
     "fs-extra": "^11.4.0",
     "glob-to-regexp": "^0.4.0",
     "import-meta-resolve": "^4.2.0",
@@ -57,11 +57,11 @@
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.0",
     "@rollup/plugin-typescript": "^12.4.0",
-    "@typhonjs-config/eslint-config" : "^0.6.0",
+    "@typhonjs-config/eslint-config" : "^1.0.0",
     "@types/node": "^24.10.1",
     "@vitest/coverage-v8": "^3.2.4",
     "@vitest/ui": "^3.2.4",
-    "eslint": "^8.57.0",
+    "eslint": "^10.17.0",
     "tslib" : "^2.8.1",
     "vitest": "^3.2.4",
     "@esm-d-ts-test/org": "file:./test/fixture/packages/@esm-d-ts-test-org",
@@ -73,7 +73,7 @@
   "peerDependencies": {
     "@typescript/typescript6": "^6",
     "rollup": "4 - 5.0",
-    "typescript": ">=7.1.1-rc <8"
+    "typescript": ">=7.1.2 <8"
   },
   "engines": {
     "node": ">=20"
