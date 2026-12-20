@@ -1,8 +1,12 @@
 /**
+ * @import { ITest, NameSpace } from './types'
+ */
+
+/**
  * A test class that implements ITest
  *
- * @implements {(import('./types').ITest)}
- * @implements {(import('./types').NameSpace.ITest2<boolean>)}
+ * @implements {ITest}
+ * @implements {NameSpace.ITest2<boolean>}
  */
 export class Test
 {
