@@ -334,8 +334,7 @@ describe('Rollup Plugin Imports (generate)', () =>
                 '../../fixture/snapshot/generate/packages/no-bundlePackageExports/imports/local/javascript/import-types/index-sub.d.ts');
             });
 
-            // TODO: TS 5.5
-            it.skip(`(all) w/ @import`, async () =>
+            it(`(all) w/ @import`, async () =>
             {
                const generateConfig = {
                   compilerOptions: {
@@ -471,8 +470,7 @@ describe('Rollup Plugin Imports (generate)', () =>
                 '../../fixture/snapshot/generate/packages/no-bundlePackageExports/imports/local/javascript/import-types/index-sub.d.ts');
             });
 
-            // TODO: TS 5.5
-            it.skip(`(all) w/ @import`, async () =>
+            it(`(all) w/ @import`, async () =>
             {
                const generateConfig = {
                   compilerOptions: {
@@ -535,6 +533,8 @@ describe('Rollup Plugin Imports (generate)', () =>
             });
          });
       });
+
+      // TODO: MUST WAIT UNTIL `@rollup/plugin-typescript` SUPPORTS TS 7.1
 
       describe.skip('Typescript', () =>
       {
