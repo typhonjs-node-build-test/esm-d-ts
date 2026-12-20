@@ -17,9 +17,6 @@ declare class Test {
   foo(): boolean;
 }
 
-/**
- * Represents props for ReactComponentJSX.
- */
 type ReactComponentJSXProps = {
   /**
    * The title of the component.
@@ -36,7 +33,7 @@ type ReactComponentJSXProps = {
  * @param {ReactComponentJSXProps} props - The props for the component.
  * @returns The ReactComponentJSX JSX.
  */
-declare function ReactComponentJSX(props: ReactComponentJSXProps): any;
+declare const ReactComponentJSX: (props: ReactComponentJSXProps) => any;
 
 /**
  * Represents props for ReactComponentTSX.

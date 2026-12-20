@@ -23,12 +23,17 @@ type TypeAlias = {
 };
 
 /**
+ * @import { ITest, NameSpace } from './types'
+ */
+
+/**
  * A test class that implements ITest
  *
- * @implements {(import('./types').ITest)}
- * @implements {(import('./types').NameSpace.ITest2<boolean>)}
+ * @implements {ITest}
+ * @implements {NameSpace.ITest2<boolean>}
  */
 declare class Test implements ITest, NameSpace.ITest2<boolean> {
+	#private;
 	/**
 	 * Implementation for ITest.
 	 *
@@ -42,15 +47,15 @@ declare class Test implements ITest, NameSpace.ITest2<boolean> {
 	 */
 	bar(): boolean;
 	/**
+	 * @returns {boolean}
+	 */
+	get baz(): boolean;
+	/**
 	 * Tests setter accessor transformer to ensure argument matches the `@param` name.
 	 *
 	 * @param {boolean}  baz -
 	 */
 	set baz(baz: boolean);
-	/**
-	 * @returns {boolean}
-	 */
-	get baz(): boolean;
 }
 
 export { NameSpace, Test };

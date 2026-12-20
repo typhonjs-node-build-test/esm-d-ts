@@ -23,12 +23,17 @@ type TypeAlias = {
 };
 
 /**
+ * @import { IReplacedTest, NameSpace } from './types'
+ */
+
+/**
  * A test class that implements IReplacedTest
  *
- * @implements {(import('./types').IReplacedTest)}
- * @implements {(import('./types').NameSpace.IReplacedTest2<boolean>)}
+ * @implements {IReplacedTest}
+ * @implements {NameSpace.IReplacedTest2<boolean>}
  */
 declare class Test implements IReplacedTest, NameSpace.IReplacedTest2<boolean> {
+  #private;
   /**
    * Implementation for IReplacedTest.
    *
@@ -42,15 +47,15 @@ declare class Test implements IReplacedTest, NameSpace.IReplacedTest2<boolean> {
    */
   bar(): boolean;
   /**
+   * @returns {boolean}
+   */
+  get baz(): boolean;
+  /**
    * Tests setter accessor transformer to ensure argument matches the `@param` name.
    *
    * @param {boolean}  baz -
    */
   set baz(baz: boolean);
-  /**
-   * @returns {boolean}
-   */
-  get baz(): boolean;
 }
 
 export { NameSpace, Test };
