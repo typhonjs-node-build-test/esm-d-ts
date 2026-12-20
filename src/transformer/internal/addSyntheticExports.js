@@ -1,4 +1,5 @@
-import ts               from '@typescript/typescript6';
+import * as factory     from 'typescript/ast/factory';
+import { isSourceFile } from 'typescript/ast/is';
 import upath            from 'upath';
 
 import { transformer }  from '../external/transformer.js';
@@ -11,14 +12,14 @@ import { transformer }  from '../external/transformer.js';
  *
  * @param {string[]} filepaths - The file paths of extra generated TS declaration files.
  *
- * @returns {ts.TransformerFactory<ts.Bundle|ts.SourceFile>} Transformer add synthetic exports to entry file from file
+ * @returns {import('../types').DeclarationTransformerFactory} Transformer add synthetic exports to entry file from file
  * paths given.
  */
 export function addSyntheticExports(entryFilepath, filepaths)
 {
-   return transformer(({ node }) =>
+   return transformer(({ node, context }) =>
    {
-      if (ts.isSourceFile(node) && node.fileName === entryFilepath)
+      if (isSourceFile(node) && context.sourceFileName === entryFilepath)
       {
          const dirname = upath.dirname(entryFilepath);
 
@@ -29,13 +30,13 @@ export function addSyntheticExports(entryFilepath, filepaths)
             // Must be relative to the entry point and no extension; the module resolution is `bundler`.
             const adjustedPath = `./${upath.relative(dirname, upath.removeExt(filepath, '.ts'))}`;
 
-            exportDeclarations.push(ts.factory.createExportDeclaration(void 0, void 0, void 0,
-             ts.factory.createStringLiteral(adjustedPath)));
+            exportDeclarations.push(factory.createExportDeclaration(void 0, false, void 0,
+             factory.createStringLiteral(adjustedPath)));
          }
 
-         const updatedStatements = ts.factory.createNodeArray([...node.statements, ...exportDeclarations]);
+         const updatedStatements = [...node.statements, ...exportDeclarations];
 
-         return ts.factory.updateSourceFile(node, updatedStatements);
+         return factory.updateSourceFile(node, updatedStatements, node.endOfFileToken);
       }
    });
 }

@@ -3,18 +3,16 @@ import { jsdocTransformer } from '../index.js';
 /**
  * A custom transformer that collects all JSDoc comment blocks with the `@module` tag.
  *
- * @param {[]} moduleComments - Collects all processed comment blocks.
+ * @param { { comment: string, filepath: string }[] } moduleComments - Collects all processed comment blocks.
  *
  * @param {string}   fileName - Main input filepath.
  *
- * @returns {(
- *    import('typescript').TransformerFactory<import('typescript').Bundle|import('typescript').SourceFile>
- * )} A custom transformer to collecting all `@module` JSDoc comments.
+ * @returns {import('../types').DeclarationTransformerFactory} A custom transformer to collecting all `@module` JSDoc comments.
  */
 export function jsdocPreserveModuleTag(moduleComments, fileName)
 {
    // Only consider the last parsed comment as that is the active JSDoc comment and return null to remove Node.
-   return jsdocTransformer(({ sourceFile, lastComment, lastParsed }) =>
+   return jsdocTransformer(({ context, lastComment, lastParsed }) =>
    {
       for (const entry of lastParsed.tags)
       {
@@ -24,11 +22,11 @@ export function jsdocPreserveModuleTag(moduleComments, fileName)
             if (!moduleComments.length)
             {
                moduleComments.push({
-                  filepath: sourceFile.fileName,
+                  filepath: context.sourceFileName,
                   comment: lastComment
                });
             }
          }
       }
-   }, void 0, ({ sourceFile }) => fileName === sourceFile.fileName);
+   }, void 0, ({ context }) => fileName === context.sourceFileName);
 }

@@ -1,12 +1,14 @@
-import { isFile } from '@typhonjs-utils/file-util';
+import { isFile }             from '@typhonjs-utils/file-util';
 
 import {
    isIterable,
-   isObject }     from '@typhonjs-utils/object';
+   isObject }                 from '@typhonjs-utils/object';
 
-import ts         from '@typescript/typescript6';
+import {
+   API,
+   flattenDiagnosticMessage } from 'typescript/sync';
 
-import { logger } from '#util';
+import { logger }             from '#util';
 
 /**
  * Defines valid JS source extensions.
@@ -20,7 +22,8 @@ export const regexJSExt = /\.(m?js)$/;
  *
  * @param {import('type-fest').TsConfigJson.CompilerOptions} compilerOptions - The TS compiler options.
  *
- * @returns {ts.CompilerOptions|undefined} The validated compiler options or undefined if failure.
+ * @returns {import('typescript/sync').CompilerOptions | undefined} The validated compiler options or undefined if
+ *          failure.
  */
 export function validateCompilerOptions(compilerOptions)
 {
@@ -29,15 +32,28 @@ export function validateCompilerOptions(compilerOptions)
    // Use the current working directory as the base path.
    const basePath = process.cwd();
 
-   const { options, errors } = ts.convertCompilerOptionsFromJson(compilerOptions, basePath);
+   const api = new API();
 
-   if (errors.length > 0)
+   try
    {
-      for (const error of errors) { logger.error(`[TS] ${ts.flattenDiagnosticMessageText(error.messageText, '\n')}`); }
-      return void 0;
-   }
+      // Explicitly disable file discovery as only compiler options are being validated.
+      const parsed = api.parseJsonConfigFileContent({ compilerOptions, files: [] }, { configDirectory: basePath });
 
-   return options;
+      // Ignore TS18002 (empty 'files' list) as compilation inputs are supplied separately.
+      const errors = parsed.errors.filter((error) => error.code !== 18002);
+
+      if (errors.length > 0)
+      {
+         for (const error of errors) { logger.error(`[TS] ${flattenDiagnosticMessage(error, '\n')}`); }
+         return void 0;
+      }
+
+      return parsed.options;
+   }
+   finally
+   {
+      api.close();
+   }
 }
 
 /**

@@ -26,21 +26,34 @@ import { getPackageWithPath }    from '@typhonjs-utils/package-json';
 import { init, parse }           from 'es-module-lexer';
 import fs                        from 'fs-extra';
 import globToRegExp              from 'glob-to-regexp';
+
 import {
    moduleResolve,
    resolve }                     from 'import-meta-resolve';
+
 import {
    parse as jsoncParse,
    printParseErrorCode }         from 'jsonc-parser';
+
 import * as prettier             from 'prettier';
 import * as resolvePkg           from '@es-joy/resolve.exports';
 import { rollup }                from 'rollup';
 import dts                       from 'rollup-plugin-dts';
-import ts                        from '@typescript/typescript6';
+
+import { createFileSystemLayer } from 'typescript/fs';
+
+import {
+   API,
+   flattenDiagnosticMessage,
+   ModuleResolutionKind }        from 'typescript/sync';
+
 import upath                     from 'upath';
 
 import { DTSPluginManager }      from './plugins/DTSPluginManager.js';
 import * as rollupPlugins        from './plugins/rollupPlugins.js';
+
+import {
+   processDeclarationEmit }      from './processDeclarationEmit.js';
 
 import {
    regexJSExt,
@@ -49,15 +62,6 @@ import {
 
 import { PostProcess }           from '../postprocess/index.js';
 import { outputGraph }           from '../postprocess/internal/outputGraph.js';
-
-import { jsdocRemoveNodeByTags } from '../transformer/index.js';
-
-import {
-   addSyntheticExports,
-   jsdocImplementsImportType,
-   jsdocPreserveModuleTag,
-   jsdocSetterParamName,
-   removePrivateStatic }         from '../transformer/internal/index.js';
 
 import {
    isDTSFile,
@@ -180,9 +184,9 @@ async function checkDTS(config)
          for (const entry of config)
          {
             const processedConfigOrError = await processConfig({
-                origConfig: entry,
-                defaultCompilerOptions: s_DEFAULT_TS_CHECK_COMPILER_OPTIONS,
-                extraConfig: { tsCheckJs: true }
+               origConfig: entry,
+               defaultCompilerOptions: s_DEFAULT_TS_CHECK_COMPILER_OPTIONS,
+               extraConfig: { tsCheckJs: true }
             });
 
             if (typeof processedConfigOrError === 'string')
@@ -490,7 +494,7 @@ async function bundle(processedConfig, dtsEntryPathActual, jsdocModuleComments =
             // top-level main / types fields.
             //
             // See: https://github.com/Swatinem/rollup-plugin-dts/pull/374    (Feb 26 2006)
-            moduleResolution: ts.ModuleResolutionKind.Bundler
+            moduleResolution: ModuleResolutionKind.Bundler
          }
       })
    );
@@ -571,15 +575,10 @@ async function compile(processedConfig, isGenerate)
    const {
       compilerOptions,
       compileFilepaths,
-      dtsDirectoryPath,
       dtsEntryPath,
       eventbus,
       generateConfig,
-      isTSMode,
-      tsFilepaths
    } = processedConfig;
-
-   const host = ts.createCompilerHost(compilerOptions, /* setParentNodes */ true);
 
    /**
     * Stores any in-memory transformed file data from plugin processing. The key is the file name and value is
@@ -602,118 +601,66 @@ async function compile(processedConfig, isGenerate)
       throw err;
    }
 
-   const origReadFile = host.readFile.bind(host);
-
-   /**
-    * Replace default CompilerHost `readFile` to be able to load transformed file data in memory.
-    *
-    * @param {string} fileName - File path to read.
-    *
-    * @returns {string | undefined} File contents.
-    */
-   host.readFile = (fileName) =>
-   {
-      /* v8 ignore next 1 */ // Covered in plugin package tests.
-      if (memoryFiles.has(fileName)) { return memoryFiles.get(fileName); }
-
-      return origReadFile(fileName);
-   };
-
-   const origWriteFile = host.writeFile.bind(host);
-
-   /**
-    * Overrides the compiler host `writeFile` hook to enforce declaration-emit boundaries.
-    *
-    * When generating declarations, the TypeScript compiler may resolve and type-check additional source files outside
-    * the intended compilation unit. If such files fall outside `rootDir`, TypeScript may attempt to emit `.d.ts` files
-    * adjacent to their source locations as a fallback.
-    *
-    * This override filters all emit operations so that only declaration files targeting the designated output directory
-    * are written. Any stray or transitive declaration emits outside the expected output path are intentionally
-    * suppressed.
-    *
-    * Note: This does not affect type-checking or resolution; it only constrains where emitted declaration files are
-    * allowed to be written.
-    *
-    * @param {string} fileName - File path to write.
-    *
-    * @param {string} content - File contents.
-    *
-    * @param {any[]} rest - Additional parameters.
-    */
-   host.writeFile = (fileName, content, ...rest) =>
-   {
-      if (!fileName.startsWith(dtsDirectoryPath)) { return; }
-
-      origWriteFile(fileName, content, ...rest);
-   };
-
-   // Prepare and emit the d.ts files
-   const program = ts.createProgram(compileFilepaths, compilerOptions, host);
-
-   let emitResult;
-
    const jsdocModuleComments = [];
 
-   /**
-    * Add `jsdocPreserveModuleTag` to store any `@module` / `@packageDescription` tags to prepend to output DTS.
-    *
-    * Optionally add `jsdocRemoveNodeByTags` to remove internal tags if `filterTags` is defined.
-    */
-   const alwaysTransformers = [
-      jsdocPreserveModuleTag(jsdocModuleComments, generateConfig.input),
+   const api = new API();
+   const allDiagnostics = [];
 
-      ...(typeof generateConfig.filterTags === 'string' || isIterable(generateConfig.filterTags) ?
-       [jsdocRemoveNodeByTags(generateConfig.filterTags)] : []),
-   ];
-
-   /**
-    * Add `jsdocImplementsImportType` to support adding interfaces to classes via import types and `@implements`.
-    *
-    * Add `jsdocSetterParamName` to correct TS compiler renaming of setter param name.
-    *
-    * Optionally add `removePrivateStatic` as the Typescript compiler changes private static members to become public
-    * defined with a string pattern that can be detected.
-    *
-    * Optionally add `addSyntheticExports` to add exports for any additional TS files compiled.
-    */
-   const jsTransformers = isTSMode ? [] : [
-      // TODO: REMOVE FOR TS 5.5; favor `@import`.
-      jsdocImplementsImportType(),
-
-      // TODO: The problem this transformer solves is fixed in TS 5.3+; Keep until minimum peer dependency is bumped.
-      jsdocSetterParamName(),
-
-      ...(typeof generateConfig.removePrivateStatic === 'boolean' && generateConfig.removePrivateStatic ?
-       [removePrivateStatic()] : []),
-
-      ...(tsFilepaths.length ? [addSyntheticExports(generateConfig.input, tsFilepaths)] : []),
-   ];
-
-   /**
-    * Combines all transformers optionally including any user specified transformers.
-    */
-   const transformers = [
-      ...alwaysTransformers,
-      ...jsTransformers,
-      ...(isIterable(generateConfig.tsTransformers) ? generateConfig.tsTransformers : [])
-   ];
-
-   if (transformers.length)
+   try
    {
-      emitResult = program.emit(void 0, void 0, void 0, void 0, {
-         afterDeclarations: transformers,
+      // Overlay plugin-transformed source files without replacing the host filesystem / dependency resolution.
+      const snapshot = api.createSnapshot({
+         ...(memoryFiles.size ? {
+            fileSystem: createFileSystemLayer([...memoryFiles].map(([fileName, content]) =>
+               [upath.resolve(fileName), content]))
+         } : {}),
+         createPrograms: [{ rootFiles: compileFilepaths.map((fileName) => upath.resolve(fileName)),
+            compilerOptions }]
       });
-      /* v8 ignore next 5 */ // Currently there are always transformers.
+
+      try
+      {
+         const program = snapshot.operation.createdPrograms[0];
+
+         try
+         {
+            const nativeDiagnostics = [
+               ...program.getGlobalDiagnostics(),
+               ...program.getProgramDiagnostics(),
+               ...program.getSyntacticDiagnostics(),
+               ...program.getSemanticDiagnostics(),
+               ...(compilerOptions.declaration ? program.getDeclarationDiagnostics() : [])
+            ];
+
+            // Capture emitted files instead of permitting the native compiler to write outside the output directory.
+            // emitToString respects noEmit / noEmitOnError and declaration-only compiler options.
+            const emitResult = program.emitToString();
+
+            nativeDiagnostics.push(...emitResult.diagnostics);
+
+            allDiagnostics.push(...nativeDiagnostics);
+
+            if (emitResult.outputFiles.size)
+            {
+               processDeclarationEmit(api, program, emitResult, jsdocModuleComments, processedConfig);
+            }
+         }
+         finally
+         {
+            program.dispose();
+         }
+      }
+      finally
+      {
+         snapshot.dispose();
+      }
    }
-   else
+   finally
    {
-      emitResult = program.emit();
+      api.close();
    }
 
-   const allDiagnostics = ts.getPreEmitDiagnostics(program).concat(emitResult.diagnostics);
-
-   const compileFilepathSet = new Set(compileFilepaths);
+   const compileFilepathSet = new Set(compileFilepaths.map((fileName) => upath.resolve(fileName)));
 
    // Default filter to exclude non-project files when option `tsDiagnosticExternal` is true and no explicit
    // `tsDiagnosticFilter` option is set. Only diagnostics that are a part of `compileFilepaths` are reported.
@@ -733,10 +680,10 @@ async function compile(processedConfig, isGenerate)
       if (diagnostic.code === 6059) { return true; }
 
       // Ignore any diagnostic errors from files that are not in `compileFilepaths`.
-      if (diagnostic.file)
+      if (diagnostic.fileName)
       {
          /* v8 ignore next 2 */ // This requires a dependent package with diagnostic errors to test; it works.
-         if (!compileFilepathSet.has(diagnostic.file.fileName)) { return true; }
+         if (!compileFilepathSet.has(upath.resolve(diagnostic.fileName))) { return true; }
       }
 
       return false;
@@ -753,7 +700,7 @@ async function compile(processedConfig, isGenerate)
    /**
     * Helper method used to log a diagnostic instance. This is passed to plugins for consistent formatting.
     *
-    * @param {import('typescript').Diagnostic}  diagnostic - A diagnostic to log.
+    * @param {import('typescript/sync').Diagnostic}  diagnostic - A diagnostic to log.
     *
     * @param {import('@typhonjs-utils/logger-color').LogLevel} [logLevel='warn'] - Log level to use.
     */
@@ -766,12 +713,12 @@ async function compile(processedConfig, isGenerate)
          logLevel = 'warn';
       }
 
-      const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+      const message = flattenDiagnosticMessage(diagnostic, '\n');
 
-      if (diagnostic.file)
+      if (diagnostic.fileName && diagnostic.startPosition)
       {
-         const { line, character } = ts.getLineAndCharacterOfPosition(diagnostic.file, diagnostic.start);
-         const fileName = upath.relative(process.cwd(), diagnostic.file.fileName);
+         const { line, character } = diagnostic.startPosition;
+         const fileName = upath.relative(process.cwd(), diagnostic.fileName);
          logger.ext[`${logLevel}Raw`](`${fileName} (${line + 1},${character + 1})[33m: [TS] ${message}[0m`);
          /* v8 ignore next 5 */ // All diagnostic messages should have an associated file.
       }
@@ -783,7 +730,7 @@ async function compile(processedConfig, isGenerate)
 
    for (const diagnostic of allDiagnostics)
    {
-      const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+      const message = flattenDiagnosticMessage(diagnostic, '\n');
 
       let filter = false;
       for (const filterFn of filterDiagnostic) { filter |= filterFn({ diagnostic, message }); }
@@ -875,7 +822,7 @@ function isPackage(identifier)
  *
  * @param {import('./types').GenerateConfig} opts.generateConfig - Generate config.
  *
- * @param {ts.CompilerOptions} opts.compilerOptions - Typescript compiler options.
+ * @param {import('typescript/sync').CompilerOptions} opts.compilerOptions - Typescript compiler options.
  *
  * @param {boolean} opts.isTSMode - Is Typescript mode enabled.
  *

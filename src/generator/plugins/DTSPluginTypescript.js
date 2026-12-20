@@ -1,4 +1,4 @@
-import ts   from '@typescript/typescript6';
+import { API } from 'typescript/sync';
 
 /**
  * Provides a plugin for `esm-d-ts` to generate declarations for all Typescript file formats.
@@ -19,18 +19,28 @@ export class DTSPluginTypescript
       // TODO: Perhaps handle any `diagnostics` warnings here? Typescript when transpiling will remove symbols & imports
       // that are malformed, but otherwise succeed.
 
-      const { outputText } = ts.transpileModule(fileData, {
-         compilerOptions: {
-            ...compilerOptions,
-            allowImportingTsExtensions: true,
-            declaration: false
-         },
-         /* v8 ignore next 1 */
-         jsDocParsingMode: ts?.JSDocParsingMode?.ParseNone ?? 1, // `ParseNone` added in `TS 5.3+`.
-         reportDiagnostics: false
-      });
+      const api = new API();
 
-      return outputText;
+      try
+      {
+         const { outputText } = api.transpileModule(fileData, {
+            compilerOptions: {
+               ...compilerOptions,
+               allowImportingTsExtensions: true,
+               declaration: false,
+               declarationMap: false,
+               emitDeclarationOnly: false,
+               noEmit: false
+            },
+            reportDiagnostics: false
+         });
+
+         return outputText;
+      }
+      finally
+      {
+         api.close();
+      }
    }
 
    // Plugin manager registration ------------------------------------------------------------------------------------

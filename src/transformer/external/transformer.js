@@ -1,4 +1,5 @@
-import ts   from '@typescript/typescript6';
+import { isSourceFile }   from 'typescript/ast/is';
+import { visitEachChild } from 'typescript/ast/visitor';
 
 /**
  * Provides a convenient "meta-transformer" that invokes a handler function for each Node reducing the boilerplate
@@ -8,15 +9,15 @@ import ts   from '@typescript/typescript6';
  * after all nodes are visited; return a new SourceFile to update it.
  *
  * @param {((data: {
- *    node: ts.Node,
- *    sourceFile: ts.SourceFile,
- *    context: ts.TransformationContext
+ *    node: import('typescript/ast').Node,
+ *    sourceFile: import('typescript/ast').SourceFile,
+ *    context: import('../types').DeclarationTransformContext
  * }) => *)}  handler - A function to process AST nodes.
  *
- * @param {(sourceFile: ts.SourceFile) => ts.SourceFile | undefined} [postHandler] - A function to postprocess the
+ * @param {(sourceFile: import('typescript/ast').SourceFile, context: import('../types').DeclarationTransformContext) => import('typescript/ast').SourceFile | undefined} [postHandler] - A function to postprocess the
  *        source file after all nodes visited. Return an updated SourceFile node.
  *
- * @returns {ts.TransformerFactory<ts.Bundle|ts.SourceFile>} JSDoc custom "meta-transformer".
+ * @returns {import('../types').DeclarationTransformerFactory} JSDoc custom "meta-transformer".
  */
 export function transformer(handler, postHandler)
 {
@@ -32,50 +33,41 @@ export function transformer(handler, postHandler)
 
    return (context) =>
    {
-      return (sourceFileOrBundle) =>
+      return (sourceFile) =>
       {
          /** @ignore */
-         function visit(node, sourceFile)
+         function visit(node)
          {
             const result = handler({ node, sourceFile, context });
             if (result !== void 0) { return result === null ? void 0 : result; }
 
-            return ts.visitEachChild(node, (childNode) => visit(childNode, sourceFile), context);
+            return visitEachChild(node, visit);
          }
 
-         if (ts.isSourceFile(sourceFileOrBundle))
+         const visitedSourceFile = visit(sourceFile);
+
+         // A declaration transformer must return a SourceFile; removing the root is not supported.
+         if (!visitedSourceFile || !isSourceFile(visitedSourceFile))
          {
-            const visitedSourceFile = ts.visitNode(sourceFileOrBundle, (node) => visit(node, sourceFileOrBundle));
-
-            // Allow postprocessing of source file after all nodes visited.
-            /* v8 ignore next 5 */  // Currently, no transformer performs postprocessing for source files.
-            if (typeof postHandler === 'function')
-            {
-               const processedSourceFile = postHandler(visitedSourceFile);
-               if (processedSourceFile && ts.isSourceFile(processedSourceFile)) { return processedSourceFile; }
-            }
-
-            return visitedSourceFile;
-            /* v8 ignore next 19 */  // Currently only single source files are processed
+            throw new TypeError(`[esm-d-ts] transformer error: Expected a SourceFile after traversal.`);
          }
-         else if (ts.isBundle(sourceFileOrBundle))
-         {
-            const newSourceFiles = sourceFileOrBundle.sourceFiles.map((sourceFile) =>
-            {
-               const visitedSourceFile = ts.visitNode(sourceFile, (node) => visit(node, sourceFile));
 
-               // Allow postprocessing of source file after all nodes visited.
-               if (typeof postHandler === 'function')
+         // Allow postprocessing of source file after all nodes visited.
+         if (typeof postHandler === 'function')
+         {
+            const processedSourceFile = postHandler(visitedSourceFile, context);
+            if (processedSourceFile !== void 0)
+            {
+               if (!isSourceFile(processedSourceFile))
                {
-                  const processedSourceFile = postHandler(visitedSourceFile);
-                  if (processedSourceFile && ts.isSourceFile(processedSourceFile)) { return processedSourceFile; }
+                  throw new TypeError(`[esm-d-ts] transformer error: Expected a SourceFile from 'postHandler'.`);
                }
 
-               return visitedSourceFile;
-            });
-
-            return ts.factory.updateBundle(sourceFileOrBundle, newSourceFiles);
+               return processedSourceFile;
+            }
          }
+
+         return visitedSourceFile;
       };
    };
 }

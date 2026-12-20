@@ -3,7 +3,10 @@ import fs                     from 'node:fs';
 import { isFile }             from '@typhonjs-utils/file-util';
 import { isIterable }         from '@typhonjs-utils/object';
 import { Project }            from 'ts-morph';
-import ts                     from '@typescript/typescript6';
+
+import {
+   ModuleKind,
+   ScriptTarget }             from 'typescript/sync';
 
 import { DependencyParser }   from './DependencyParser.js';
 import { GraphAnalysis }      from './GraphAnalysis.js';
@@ -67,8 +70,8 @@ export class PostProcess
 
       const project = new Project({
          compilerOptions: {
-            target: ts.ScriptTarget.ES2022,
-            module: ts.ModuleKind.ES2022,
+            target: ScriptTarget.ES2022,
+            module: ModuleKind.ES2022,
          }
       });
 

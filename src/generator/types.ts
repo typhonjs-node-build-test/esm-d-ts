@@ -3,6 +3,9 @@ import type {
    ProcessorFunction }                 from '@typhonjs-build-test/esm-d-ts/postprocess';
 
 import type {
+   DeclarationTransformerFactory }     from '@typhonjs-build-test/esm-d-ts/transformer';
+
+import type {
    ImportsPluginOptions,
    ImportsResolvePluginOptions }       from '@typhonjs-build-test/rollup-plugin-pkg-imports';
 
@@ -15,12 +18,8 @@ import type {
    TsConfigJson }                      from 'type-fest';
 
 import type {
-   Bundle,
    CompilerOptions,
-   CustomTransformerFactory,
-   Diagnostic,
-   SourceFile,
-   TransformerFactory }                from '@typescript/typescript6';
+   Diagnostic }                        from 'typescript/sync';
 
 /**
  * Data used to generate the bundled TS declaration.
@@ -196,10 +195,10 @@ export type GenerateConfig = {
    tsFileWalk?: boolean;
 
    /**
-    * A list of TransformerFactory or CustomTransformerFactory functions to process generated declaration AST while
-    * emitting intermediate types for bundling. {@link https://github.com/itsdouges/typescript-transformer-handbook}
+    * A native DeclarationTransformerFactory or iterable of factories to process generated declaration AST while
+    * emitting intermediate types for bundling.
     */
-   tsTransformers?: Iterable<TransformerFactory<Bundle | SourceFile> | CustomTransformerFactory>;
+   tsTransformers?: Iterable<DeclarationTransformerFactory> | DeclarationTransformerFactory;
 
    /**
     * Rollup `external` option.

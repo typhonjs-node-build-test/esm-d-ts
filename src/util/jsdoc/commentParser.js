@@ -1,12 +1,12 @@
-import ts         from '@typescript/typescript6';
-import { parse }  from 'comment-parser';
+import { parse }                    from 'comment-parser';
+import { getLeadingCommentRanges }  from 'typescript/ast/scanner';
 
 /**
  * Returns the leading comment strings for a Node.
  *
- * @param {ts.Node | import('ts-morph').ts.Node}  node - Node being processed.
+ * @param {import('typescript/ast').Node}  node - Node being processed.
  *
- * @param {ts.SourceFile | import('ts-morph').SourceFile}   sourceFile - The TS source file node.
+ * @param {import('typescript/ast').SourceFile}   sourceFile - The TS source file node.
  *
  * @returns {string[]|undefined} All leading comment block strings.
  */
@@ -16,7 +16,7 @@ export function getLeadingComments(node, sourceFile)
 
    const sourceFileText = sourceFile.getFullText();
 
-   const commentRanges = ts.getLeadingCommentRanges(sourceFileText, node.getFullStart());
+   const commentRanges = getLeadingCommentRanges(sourceFileText, node.getFullStart());
 
    if (!commentRanges) { return; }
 
@@ -33,9 +33,9 @@ export function getLeadingComments(node, sourceFile)
 /**
  * Parses all leading JSDoc like block comments for the given Node.
  *
- * @param {ts.Node | import('ts-morph').ts.Node}  node - Node being processed.
+ * @param {import('typescript/ast').Node}  node - Node being processed.
  *
- * @param {ts.SourceFile | import('ts-morph').SourceFile}   sourceFile - The TS source file node.
+ * @param {import('typescript/ast').SourceFile}   sourceFile - The TS source file node.
  *
  * @param {Partial<import('comment-parser').Options>} [options] - Options for `comment-parser`. The default is to
  *        preserve spacing in comment descriptions. Please refer to the `comment-parser` documentation for options

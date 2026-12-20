@@ -1,5 +1,8 @@
 import { isIterable }            from '@typhonjs-utils/object';
-import ts                        from '@typescript/typescript6';
+import { getOriginalNode }       from 'typescript/ast/utils';
+
+import { transformer }          from './transformer.js';
+
 import { parseLeadingComments }  from '#util';
 
 /**
@@ -9,7 +12,7 @@ import { parseLeadingComments }  from '#util';
  * @param {string | Iterable<string>}  tags - A single tag or iterable list of tags that trigger removing the given AST
  * Node.
  *
- * @returns {ts.TransformerFactory<ts.Bundle|ts.SourceFile>} A custom transformer to remove nodes by JSDoc tags.
+ * @returns {import('../types').DeclarationTransformerFactory} A custom transformer to remove nodes by JSDoc tags.
  */
 export function jsdocRemoveNodeByTags(tags)
 {
@@ -56,23 +59,23 @@ export function jsdocRemoveNodeByTags(tags)
  * after all nodes are visited; return a new SourceFile to update it.
  *
  * @param {((data: {
- *    node: ts.Node,
- *    sourceFile: ts.SourceFile,
+ *    node: import('typescript/ast').Node,
+ *    sourceFile: import('typescript/ast').SourceFile,
  *    comments: string[],
  *    parsed: import('comment-parser').Block[],
  *    lastComment: string,
  *    lastParsed: import('comment-parser').Block,
- *    context: ts.TransformationContext
+ *    context: import('../types').DeclarationTransformContext
  * }) => *)}  handler - A function to process AST nodes with JSDoc comments.
  *
- * @param {(sourceFile: ts.SourceFile) => ts.SourceFile | undefined} [postHandler] - A function to postprocess the
+ * @param {(sourceFile: import('typescript/ast').SourceFile, context: import('../types').DeclarationTransformContext) => import('typescript/ast').SourceFile | undefined} [postHandler] - A function to postprocess the
  *        source file after all nodes visited. Return an updated SourceFile node.
  *
- * @param {(data: { node?: ts.Node, sourceFile?: ts.SourceFile }) => boolean} [nodeTest] - Test the node type before
+ * @param {(data: { node: import('typescript/ast').Node, sourceFile: import('typescript/ast').SourceFile, context: import('../types').DeclarationTransformContext }) => boolean} [nodeTest] - Test the node type before
  *        parsing comments. Both Node and SourceFile are available for testing. When defined return a `true` to parse
  *        the node JSDoc comments.
  *
- * @returns {ts.TransformerFactory<ts.Bundle|ts.SourceFile>} JSDoc custom "meta-transformer".
+ * @returns {import('../types').DeclarationTransformerFactory} JSDoc custom "meta-transformer".
  */
 export function jsdocTransformer(handler, postHandler, nodeTest)
 {
@@ -91,72 +94,20 @@ export function jsdocTransformer(handler, postHandler, nodeTest)
       throw new TypeError(`[esm-d-ts] jsdocTransformer error: 'nodeTest' is not a function.`);
    }
 
-   const nodeTestData = { node: void 0, sourceFile: void 0 };
-   Object.seal(nodeTestData);
-
-   return (context) =>
+   return transformer(({ node, sourceFile, context }) =>
    {
-      return (sourceFileOrBundle) =>
+      if (nodeTest && !nodeTest({ node, sourceFile, context })) { return; }
+
+      // Factory updates preserve an original-node association. Read comments from the original declaration text.
+      const originalNode = getOriginalNode(node);
+      const originalSourceFile = getOriginalNode(sourceFile);
+      if (originalNode.pos < 0 || originalNode.end < 0 || (originalNode !== originalSourceFile && originalNode.getSourceFile() !== originalSourceFile)) { return; }
+
+      const { comments, parsed, lastComment, lastParsed } = parseLeadingComments(originalNode, originalSourceFile);
+
+      if (lastParsed)
       {
-         /** @ignore */
-         function visit(node, sourceFile)
-         {
-            // Early out from parsing any comment blocks if `nodeTest` is returns a falsy value.
-            if (nodeTest)
-            {
-               nodeTestData.node = node;
-               nodeTestData.sourceFile = sourceFile;
-
-               if (!nodeTest(nodeTestData))
-               {
-                  return ts.visitEachChild(node, (childNode) => visit(childNode, sourceFile), context);
-               }
-            }
-
-            const { comments, parsed, lastComment, lastParsed } = parseLeadingComments(node, sourceFile);
-
-            if (lastParsed)
-            {
-               const result = handler({ node, sourceFile, comments, parsed, lastComment, lastParsed, context });
-               if (result !== void 0) { return result === null ? void 0 : result; }
-            }
-
-            return ts.visitEachChild(node, (childNode) => visit(childNode, sourceFile), context);
-         }
-
-         if (ts.isSourceFile(sourceFileOrBundle))
-         {
-            const visitedSourceFile = ts.visitNode(sourceFileOrBundle, (node) => visit(node, sourceFileOrBundle));
-
-            // Allow postprocessing of source file after all nodes visited.
-            /* v8 ignore next 5 */ // Currently there are no meta-transformers with `postHandlers`.
-            if (typeof postHandler === 'function')
-            {
-               const processedSourceFile = postHandler(visitedSourceFile);
-               if (processedSourceFile && ts.isSourceFile(processedSourceFile)) { return processedSourceFile; }
-            }
-
-            return visitedSourceFile;
-            /* v8 ignore next 19 */  // Currently only single source files are processed
-         }
-         else if (ts.isBundle(sourceFileOrBundle))
-         {
-            const newSourceFiles = sourceFileOrBundle.sourceFiles.map((sourceFile) =>
-            {
-               const visitedSourceFile = ts.visitNode(sourceFile, (node) => visit(node, sourceFile));
-
-               // Allow postprocessing of source file after all nodes visited.
-               if (typeof postHandler === 'function')
-               {
-                  const processedSourceFile = postHandler(visitedSourceFile);
-                  if (processedSourceFile && ts.isSourceFile(processedSourceFile)) { return processedSourceFile; }
-               }
-
-               return visitedSourceFile;
-            });
-
-            return ts.factory.updateBundle(sourceFileOrBundle, newSourceFiles);
-         }
-      };
-   };
+         return handler({ node, sourceFile, comments, parsed, lastComment, lastParsed, context });
+      }
+   }, postHandler);
 }

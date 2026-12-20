@@ -5,7 +5,22 @@
  */
 
 import * as comment_parser from 'comment-parser';
-import ts from 'typescript';
+import type { Node, SourceFile } from 'typescript/ast';
+import type { API, CompilerOptions } from 'typescript/sync';
+
+/** Native transformation context for one emitted declaration file. AST nodes are valid during the transformation. */
+export type DeclarationTransformContext = {
+  api: API;
+  compilerOptions: CompilerOptions;
+  sourceFileName?: string;
+  outputFileName: string;
+  originalSourceFile?: SourceFile;
+  /** Parse an auxiliary source file retained until declaration printing completes. */
+  parseSourceFile: (fileName: string, sourceText: string) => SourceFile;
+};
+
+export type DeclarationTransformer = (sourceFile: SourceFile) => SourceFile;
+export type DeclarationTransformerFactory = (context: DeclarationTransformContext) => DeclarationTransformer;
 
 /**
  * Removes all nodes with the matching JSDoc tags provided. This is useful for handling the `@internal` tag removing
@@ -14,11 +29,11 @@ import ts from 'typescript';
  * @param {string | Iterable<string>}  tags - A single tag or iterable list of tags that trigger removing the given AST
  * Node.
  *
- * @returns {ts.TransformerFactory<ts.Bundle|ts.SourceFile>} A custom transformer to remove nodes by JSDoc tags.
+ * @returns {DeclarationTransformerFactory} A custom transformer to remove nodes by JSDoc tags.
  */
 declare function jsdocRemoveNodeByTags(
   tags: string | Iterable<string>,
-): ts.TransformerFactory<ts.Bundle | ts.SourceFile>;
+): DeclarationTransformerFactory;
 /**
  * Provides a convenient "meta-transformer" that invokes a handler function for each Node reducing the boilerplate
  * required w/ the parsed leading comment data for the Node. Only leading block comments are parsed. The `parsed` array
@@ -30,37 +45,37 @@ declare function jsdocRemoveNodeByTags(
  * after all nodes are visited; return a new SourceFile to update it.
  *
  * @param {((data: {
- *    node: ts.Node,
- *    sourceFile: ts.SourceFile,
+ *    node: Node,
+ *    sourceFile: SourceFile,
  *    comments: string[],
  *    parsed: import('comment-parser').Block[],
  *    lastComment: string,
  *    lastParsed: import('comment-parser').Block,
- *    context: ts.TransformationContext
+ *    context: DeclarationTransformContext
  * }) => *)}  handler - A function to process AST nodes with JSDoc comments.
  *
- * @param {(sourceFile: ts.SourceFile) => ts.SourceFile | undefined} [postHandler] - A function to postprocess the
+ * @param {(sourceFile: SourceFile, context: DeclarationTransformContext) => SourceFile | undefined} [postHandler] - A function to postprocess the
  *        source file after all nodes visited. Return an updated SourceFile node.
  *
- * @param {(data: { node?: ts.Node, sourceFile?: ts.SourceFile }) => boolean} [nodeTest] - Test the node type before
+ * @param {(data: { node: Node, sourceFile: SourceFile, context: DeclarationTransformContext }) => boolean} [nodeTest] - Test the node type before
  *        parsing comments. Both Node and SourceFile are available for testing. When defined return a `true` to parse
  *        the node JSDoc comments.
  *
- * @returns {ts.TransformerFactory<ts.Bundle|ts.SourceFile>} JSDoc custom "meta-transformer".
+ * @returns {DeclarationTransformerFactory} JSDoc custom "meta-transformer".
  */
 declare function jsdocTransformer(
   handler: (data: {
-    node: ts.Node;
-    sourceFile: ts.SourceFile;
+    node: Node;
+    sourceFile: SourceFile;
     comments: string[];
     parsed: comment_parser.Block[];
     lastComment: string;
     lastParsed: comment_parser.Block;
-    context: ts.TransformationContext;
+    context: DeclarationTransformContext;
   }) => any,
-  postHandler?: (sourceFile: ts.SourceFile) => ts.SourceFile | undefined,
-  nodeTest?: (data: { node?: ts.Node; sourceFile?: ts.SourceFile }) => boolean,
-): ts.TransformerFactory<ts.Bundle | ts.SourceFile>;
+  postHandler?: (sourceFile: SourceFile, context: DeclarationTransformContext) => SourceFile | undefined,
+  nodeTest?: (data: { node: Node; sourceFile: SourceFile; context: DeclarationTransformContext }) => boolean,
+): DeclarationTransformerFactory;
 
 /**
  * Provides a convenient "meta-transformer" that invokes a handler function for each Node reducing the boilerplate
@@ -70,19 +85,19 @@ declare function jsdocTransformer(
  * after all nodes are visited; return a new SourceFile to update it.
  *
  * @param {((data: {
- *    node: ts.Node,
- *    sourceFile: ts.SourceFile,
- *    context: ts.TransformationContext
+ *    node: Node,
+ *    sourceFile: SourceFile,
+ *    context: DeclarationTransformContext
  * }) => *)}  handler - A function to process AST nodes.
  *
- * @param {(sourceFile: ts.SourceFile) => ts.SourceFile | undefined} [postHandler] - A function to postprocess the
+ * @param {(sourceFile: SourceFile, context: DeclarationTransformContext) => SourceFile | undefined} [postHandler] - A function to postprocess the
  *        source file after all nodes visited. Return an updated SourceFile node.
  *
- * @returns {ts.TransformerFactory<ts.Bundle|ts.SourceFile>} JSDoc custom "meta-transformer".
+ * @returns {DeclarationTransformerFactory} JSDoc custom "meta-transformer".
  */
 declare function transformer(
-  handler: (data: { node: ts.Node; sourceFile: ts.SourceFile; context: ts.TransformationContext }) => any,
-  postHandler?: (sourceFile: ts.SourceFile) => ts.SourceFile | undefined,
-): ts.TransformerFactory<ts.Bundle | ts.SourceFile>;
+  handler: (data: { node: Node; sourceFile: SourceFile; context: DeclarationTransformContext }) => any,
+  postHandler?: (sourceFile: SourceFile, context: DeclarationTransformContext) => SourceFile | undefined,
+): DeclarationTransformerFactory;
 
 export { jsdocRemoveNodeByTags, jsdocTransformer, transformer };
