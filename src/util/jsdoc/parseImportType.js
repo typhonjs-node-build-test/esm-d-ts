@@ -23,7 +23,7 @@ export const regexImportType = /^\(?import\(['"]([^'"]+)['"]\)\.([^.\s]+?)([.<][
  *
  * If no import type statement detected the result is undefined.
  *
- * @param {*}  type - A type string to parse for import types.
+ * @param {string}  type - A type string to parse for import types.
  *
  * @returns {ParsedImportType | undefined} Result of parsed import type or undefined.
  */
