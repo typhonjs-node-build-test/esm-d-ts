@@ -58,22 +58,13 @@ export function jsdocRemoveNodeByTags(tags)
  * Note: In the `handler` return null to remove the Node. The `postHandler` allows final modification of the SourceFile
  * after all nodes are visited; return a new SourceFile to update it.
  *
- * @param {((data: {
- *    node: import('typescript/ast').Node,
- *    sourceFile: import('typescript/ast').SourceFile,
- *    comments: string[],
- *    parsed: import('comment-parser').Block[],
- *    lastComment: string,
- *    lastParsed: import('comment-parser').Block,
- *    context: import('../types').DeclarationTransformContext
- * }) => *)}  handler - A function to process AST nodes with JSDoc comments.
+ * @param {import('../types').JSDocNodeHandler}  handler - A function to process AST nodes with JSDoc comments.
  *
- * @param {(sourceFile: import('typescript/ast').SourceFile, context: import('../types').DeclarationTransformContext) => import('typescript/ast').SourceFile | undefined} [postHandler] - A function to postprocess the
- *        source file after all nodes visited. Return an updated SourceFile node.
+ * @param {import('../types').PostHandler} [postHandler] - A function to postprocess the source file after all nodes
+ *        visited. Return an updated SourceFile node.
  *
- * @param {(data: { node: import('typescript/ast').Node, sourceFile: import('typescript/ast').SourceFile, context: import('../types').DeclarationTransformContext }) => boolean} [nodeTest] - Test the node type before
- *        parsing comments. Both Node and SourceFile are available for testing. When defined return a `true` to parse
- *        the node JSDoc comments.
+ * @param {import('../types').ASTNodeTest} [nodeTest] - Test the node type before parsing comments. Both Node and
+ *        SourceFile are available for testing. When defined return a `true` to parse the node JSDoc comments.
  *
  * @returns {import('../types').DeclarationTransformerFactory} JSDoc custom "meta-transformer".
  */
@@ -101,7 +92,12 @@ export function jsdocTransformer(handler, postHandler, nodeTest)
       // Factory updates preserve an original-node association. Read comments from the original declaration text.
       const originalNode = getOriginalNode(node);
       const originalSourceFile = getOriginalNode(sourceFile);
-      if (originalNode.pos < 0 || originalNode.end < 0 || (originalNode !== originalSourceFile && originalNode.getSourceFile() !== originalSourceFile)) { return; }
+
+      if (originalNode.pos < 0 || originalNode.end < 0 || (originalNode !== originalSourceFile &&
+       originalNode.getSourceFile() !== originalSourceFile))
+      {
+         return;
+      }
 
       const { comments, parsed, lastComment, lastParsed } = parseLeadingComments(originalNode, originalSourceFile);
 

@@ -8,16 +8,12 @@ import { visitEachChild } from 'typescript/ast/visitor';
  * Note: In the `handler` return null to remove the Node. The `postHandler` allows final modification of the SourceFile
  * after all nodes are visited; return a new SourceFile to update it.
  *
- * @param {((data: {
- *    node: import('typescript/ast').Node,
- *    sourceFile: import('typescript/ast').SourceFile,
- *    context: import('../types').DeclarationTransformContext
- * }) => *)}  handler - A function to process AST nodes.
+ * @param {import('../types').ASTNodeHandler}  handler - A function to process AST nodes.
  *
- * @param {(sourceFile: import('typescript/ast').SourceFile, context: import('../types').DeclarationTransformContext) => import('typescript/ast').SourceFile | undefined} [postHandler] - A function to postprocess the
- *        source file after all nodes visited. Return an updated SourceFile node.
+ * @param {import('../types').PostHandler} [postHandler] - A function to postprocess the source file after all nodes
+ *        visited. Return an updated SourceFile node.
  *
- * @returns {import('../types').DeclarationTransformerFactory} JSDoc custom "meta-transformer".
+ * @returns {import('../types').DeclarationTransformerFactory} Custom "meta-transformer".
  */
 export function transformer(handler, postHandler)
 {
