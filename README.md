@@ -25,18 +25,32 @@ It is recommended to install `esm-d-ts` as a developer dependency in `package.js
 ```json
 {
   "devDependencies": {
-    "@typhonjs-build-test/esm-d-ts": "^0.4.0"
+    "@typhonjs-build-test/esm-d-ts": "^0.5.0-next.1"
   }
 }
 ```
+`esm-d-ts 0.5.x` supports Typescript `7.1+`. For Typescript `6.x` support use `esm-d-ts` `0.4.x`.
 
-`esm-d-ts 0.4.x` supports Typescript `6.x+`. For Typescript `5.x` support use `esm-d-ts` `0.3.x`.
+`esm-d-ts 0.4.x` supports Typescript `6.x`. For Typescript `5.x` support use `esm-d-ts` `0.3.x`.
 
 Presently the CLI and `esm-d-ts` can not be installed or used globally; this will be addressed in a future update.
 
 ## What's New:
+### (0.5.0):
+- Typescript `7.x+` support. For Typescript `5.x` support use `esm-d-ts` `0.3.x`.
+
+
+- Breaking change: TS 7.1 has API support, but does not currently support custom transformers. `esm-d-ts` custom
+transformers ran via `afterDeclarations` before emit. A bespoke post-emit transformer workaround now runs which has
+limitations when it comes to correcting pre-emit concerns.
+
+
+- Breaking change: Previously, `esm-d-ts` had a custom transformer to support `@implements` with `import types`. This
+functionality no longer works due to TS API limitations, _but_ TS 7.1 supports `@import` which can be used with
+`@implements` for ESM code. Any usage of `import types` with `@implement` should switch to using `@import`.
+
 ### (0.4.0):
-- Typescript `6.x+` support. For Typescript `5.x` support use `esm-d-ts` `0.3.x`.
+- Typescript `6.x` support. For Typescript `5.x` support use `esm-d-ts` `0.3.x`.
 
 ### (0.3.0 / partial list):
 - 100% test coverage / all functionality verified in detail.
