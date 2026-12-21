@@ -662,8 +662,12 @@ async function compile(processedConfig, isGenerate)
 
    const compileFilepathSet = new Set(compileFilepaths.map((fileName) => upath.resolve(fileName)));
 
-   // Default filter to exclude non-project files when option `tsDiagnosticExternal` is true and no explicit
-   // `tsDiagnosticFilter` option is set. Only diagnostics that are a part of `compileFilepaths` are reported.
+   /**
+    * Default filter to exclude non-project files when option `tsDiagnosticExternal` is true and no explicit
+    * `tsDiagnosticFilter` option is set. Only diagnostics that are a part of `compileFilepaths` are reported.
+    *
+    * @type {import('./types').DiagnosticFilterFn}
+    */
    const filterExternalDiagnostic = ({ diagnostic }) =>
    {
       /**
@@ -689,7 +693,6 @@ async function compile(processedConfig, isGenerate)
       return false;
    };
 
-   /** @type {Function[]} */
    const filterDiagnostic = !generateConfig.tsDiagnosticExternal ? [filterExternalDiagnostic] : [];
 
    if (typeof generateConfig.tsDiagnosticFilter === 'function')
@@ -865,7 +868,7 @@ async function parseFiles({ eventbus, generateConfig, compilerOptions, isTSMode,
    /**
     * Stores any local files referenced by `imports` in `package.json`.
     *
-    * @type {Map<any, any>}
+    * @type {Map<string, string>}
     */
    const localPackageImports = new Map();
 
@@ -1065,7 +1068,7 @@ async function parseFiles({ eventbus, generateConfig, compilerOptions, isTSMode,
                      }
                   }
                }
-               catch (err)
+               catch (err) // eslint-disable-line no-unused-vars
                {
                   // Unresolved import error
                   if (!unresolvedImports.has(data.specifier))
@@ -1150,7 +1153,7 @@ function parsePackage(packageName, generateConfig)
 
       packageJSON = JSON.parse(fs.readFileSync(packagePath, 'utf-8').toString());
    }
-   catch (err)
+   catch
    {
       try
       {
@@ -1163,7 +1166,7 @@ function parsePackage(packageName, generateConfig)
          packageJSON = packageObj;
          packagePath = filepath;
       }
-      catch (err)
+      catch
       {
          // Attempt one last package lookup from the input file. If the package object name starts with the base
          // package path of `packageName` then proceed. This allows bundling from a local source repository not
@@ -1179,7 +1182,7 @@ function parsePackage(packageName, generateConfig)
             }
          }
          /* v8 ignore next 1 */ // No-op
-         catch (err) { /**/ }
+         catch { /**/ }
       }
    }
 
@@ -1713,7 +1716,7 @@ function resolvePackageImportKeys(processedConfig)
          if (importsExternalKeys.has(key)) { regexImportsExternalKeys.push(regex); }
          if (importsResolveKeys.has(key)) { regexImportsResolveKeys.push(regex); }
       }
-      catch (err)
+      catch
       {
          lookupFailureKeys.add(key);
       }
