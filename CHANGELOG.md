@@ -2,10 +2,12 @@
 ## Release 0.5.0 (major)
 - Typescript 7.1+ support. For Typescript `6.x` please use `esm-d-ts` `0.4.x`.
 - TSGo / TS 7.1+ dramatically changes TSC / transpiler functionality. Not all previous TSC APIs are available.
-- Custom Transformers changed
-  - Removed `jsdocImplementsImportType`
-  - Removed `jsdocSetterParamName`
-  - Removed `removePrivateStatic`
+- Breaking change: TS 7.1 has API support, but does not currently support custom transformers. `esm-d-ts` custom
+  transformers ran via `afterDeclarations` before emit. A bespoke post-emit transformer workaround now runs which has
+  limitations when it comes to correcting pre-emit concerns.
+- Breaking change: Previously, `esm-d-ts` had a custom transformer to support `@implements` with `import types`. This
+  functionality no longer works due to TS API limitations, _but_ TS 7.1 supports `@import` which can be used with
+  `@implements` for ESM code. Any usage of `import types` with `@implement` should switch to using `@import`.
 
 ## Release 0.4.1
 - Dependency bump for various supporting packages including `es-module-lexer` enabling the latest lexer syntax.
