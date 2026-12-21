@@ -201,7 +201,7 @@ describe('generateDTS()', () =>
          {
             result = fs.readFileSync('./test/fixture/output/generate/typescript/dir-resolve/index.d.ts', 'utf-8');
          }
-         catch (err) { /**/ }
+         catch { /**/ }
 
          expect(result).toBeUndefined();
       });

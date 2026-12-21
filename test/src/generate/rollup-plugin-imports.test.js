@@ -1,10 +1,10 @@
 // TODO: @rollup/plugin-typescript is hard-locked to `typescript` and is not TS 7.x aware. All Typescript tests using
 // TODO: the plugin are skipped.
 
-// /* eslint no-undef: "off" */
+/* eslint no-undef: "off" */
+
 import resolve          from '@rollup/plugin-node-resolve';
 
-// TODO: MUST WAIT UNTIL `@rollup/plugin-typescript` SUPPORTS TS 7.1
 // import typescript       from '@rollup/plugin-typescript';
 
 import {
