@@ -1,4 +1,12 @@
 # Changelog
+## Release 0.5.0 (major)
+- Typescript 7.1+ support. For Typescript `6.x` please use `esm-d-ts` `0.4.x`.
+- TSGo / TS 7.1+ dramatically changes TSC / transpiler functionality. Not all previous TSC APIs are available.
+- Custom Transformers changed
+  - Removed `jsdocImplementsImportType`
+  - Removed `jsdocSetterParamName`
+  - Removed `removePrivateStatic`
+
 ## Release 0.4.1
 - Dependency bump for various supporting packages including `es-module-lexer` enabling the latest lexer syntax.
 
