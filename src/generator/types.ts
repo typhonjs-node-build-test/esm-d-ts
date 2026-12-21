@@ -175,12 +175,9 @@ export type GenerateConfig = {
    tsDiagnosticExternal?: boolean;
 
    /**
-    * Optional filter function to handle diagnostic messages in a similar manner as the `onwarn` Rollup callback.
-    * Return `true` to filter the given diagnostic from posting to `console.error` otherwise return false to include.
-    *
-    * @param params The TS Diagnostic to filter and associated message.
+    * Optional filter function to handle TSC diagnostic messages.
     */
-   tsDiagnosticFilter?: (params: { diagnostic: Diagnostic, message?: string }) => boolean
+   tsDiagnosticFilter?: DiagnosticFilterFn
 
    /**
     * When generating a DTS bundle you may opt to turn off any emitted TS compiler diagnostic messages; Default: `true`.
@@ -224,6 +221,14 @@ export type GenerateConfig = {
     defaultHandler: (warning: string | import('rollup').RollupLog) => void) => void;
 
 }
+
+/**
+ * A filter function to handle TSC diagnostic messages in a similar manner as the `onwarn` Rollup callback.
+ * Return `true` to filter the given diagnostic from posting to `console.error` otherwise return false to include.
+ *
+ * @param params The TS Diagnostic to filter and associated message.
+ */
+export type DiagnosticFilterFn = (params: { diagnostic: Diagnostic, message?: string }) => boolean;
 
 /**
  * Contains the processed config and associated data. This is internal data for an execution of `esm-d-ts` and is
