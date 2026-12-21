@@ -26,7 +26,7 @@ export class GraphAnalysis
     *
     * @param {import('cytoscape').ElementDefinition[]}   options.graph - The graph data.
     *
-    * @param {Map<string, import('./').DependencyNodes>} options.nodes - The Node map.
+    * @param {Map<string, import('./types').DependencyNodes>} options.nodes - The Node map.
     */
    constructor({ graph, nodes })
    {

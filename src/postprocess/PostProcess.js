@@ -28,7 +28,7 @@ export class PostProcess
     *
     * @param {string}   options.filepath - Source DTS file to process.
     *
-    * @param {Iterable<import('./').ProcessorFunction>}   options.processors - List of processor functions.
+    * @param {Iterable<import('./types').ProcessorFunction>}   options.processors - List of processor functions.
     *
     * @param {boolean}  [options.dependencies=false] - When true generate dependencies graph analysis.
     *
@@ -78,7 +78,7 @@ export class PostProcess
       // Add the declaration file to the project
       const sourceFile = project.addSourceFileAtPath(filepath);
 
-      /** @type {GraphAnalysis<import('./').DependencyNodes, import('./').DependencyGraphJSON>} */
+      /** @type {GraphAnalysis<import('./types').DependencyNodes, import('./types').DependencyGraphJSON>} */
       let graphAnalysis;
 
       if (dependencies)

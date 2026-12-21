@@ -1,5 +1,3 @@
-import { ClassDeclaration }   from 'ts-morph';
-
 const s_TAG_NAMES = new Set(['inheritdoc', 'inheritDoc']);
 
 /**
@@ -18,7 +16,7 @@ const s_TAG_NAMES = new Set(['inheritdoc', 'inheritDoc']);
  *
  * @param {import('@typhonjs-utils/logger-color').ColorLogger} options.logger - Logger instance.
  *
- * @param {import('../GraphAnalysis.js').GraphAnalysis<import('../').DependencyNodes>} options.dependencies -
+ * @param {import('../GraphAnalysis.js').GraphAnalysis<import('../types').DependencyNodes>} options.dependencies -
  *        Dependency graph
  */
 export function processInheritDoc({ logger, dependencies })
@@ -66,7 +64,7 @@ export function processInheritDoc({ logger, dependencies })
 /**
  * Gets the first constructor of a class declaration. Since this is for Javascript there can be only one. ⚔️
  *
- * @param {ClassDeclaration}  classDeclaration - ClassDeclaration.
+ * @param {import('ts-morph').ClassDeclaration}  classDeclaration - ClassDeclaration.
  *
  * @returns {import('ts-morph').ConstructorDeclaration} Any class constructor.
  */
@@ -99,7 +97,7 @@ function hasInheritdoc(jsdocs)
 /**
  * Processes each class node traversing back through all parents to applying the types for method parameters upwards.
  *
- * @param {ClassDeclaration}     node - Current class being processed.
+ * @param {import('ts-morph').ClassDeclaration}     node - Current class being processed.
  *
  * @param {Set<import('ts-morph').MethodSignature>} methods - Methods that have `@inheritdoc`.
  *

@@ -30,7 +30,7 @@ declare class GraphAnalysis<Nodes, GraphJSON = any[]> {
    *
    * @param {import('cytoscape').ElementDefinition[]}   options.graph - The graph data.
    *
-   * @param {Map<string, import('./').DependencyNodes>} options.nodes - The Node map.
+   * @param {Map<string, import('./types').DependencyNodes>} options.nodes - The Node map.
    */
   constructor({ graph, nodes }: { graph: cytoscape.ElementDefinition[]; nodes: Map<string, DependencyNodes> });
   /**
@@ -108,7 +108,7 @@ declare class GraphAnalysis<Nodes, GraphJSON = any[]> {
  *
  * @param {import('@typhonjs-utils/logger-color').ColorLogger} options.logger - Logger instance.
  *
- * @param {import('../GraphAnalysis.js').GraphAnalysis<import('../').DependencyNodes>} options.dependencies -
+ * @param {import('../GraphAnalysis.js').GraphAnalysis<import('../types').DependencyNodes>} options.dependencies -
  *        Dependency graph
  */
 declare function processInheritDoc({
@@ -126,11 +126,11 @@ declare class DependencyParser {
   /**
    * @param {import('ts-morph').SourceFile} sourceFile - DTS source file to parse.
    *
-   * @param {Set<import('./').DependencyNodes>} [typeSet] - The declaration types to parse.
+   * @param {Set<import('./types').DependencyNodes>} [typeSet] - The declaration types to parse.
    *
    * @returns {({
    *    graph: import('cytoscape').ElementDefinition[],
-   *    nodes: Map<string, import('./').DependencyNodes>
+   *    nodes: Map<string, import('./types').DependencyNodes>
    * })} Dependency graph and nodes.
    */
   static parse(
@@ -156,7 +156,7 @@ declare class PostProcess {
    *
    * @param {string}   options.filepath - Source DTS file to process.
    *
-   * @param {Iterable<import('./').ProcessorFunction>}   options.processors - List of processor functions.
+   * @param {Iterable<import('./types').ProcessorFunction>}   options.processors - List of processor functions.
    *
    * @param {boolean}  [options.dependencies=false] - When true generate dependencies graph analysis.
    *

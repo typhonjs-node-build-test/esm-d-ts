@@ -7,7 +7,7 @@ import fs from 'fs-extra';
  *
  * @param {string | number}   indentation - Passed to `JSON.stringify` for `space`.
  *
- * @returns {import('../').ProcessorFunction} The output graph processor function.
+ * @returns {import('../types').ProcessorFunction} The output graph processor function.
  */
 export function outputGraph(filepath, indentation)
 {
@@ -16,7 +16,7 @@ export function outputGraph(filepath, indentation)
     *
     * @param {import('@typhonjs-utils/logger-color').ColorLogger} options.logger - Logger instance.
     *
-    * @param {import('../GraphAnalysis.js').GraphAnalysis<import('../').DependencyNodes>} options.dependencies -
+    * @param {import('../GraphAnalysis.js').GraphAnalysis<import('../types').DependencyNodes>} options.dependencies -
     *        dependencies graph.
     */
    function outputDependencyGraph({ logger, dependencies })

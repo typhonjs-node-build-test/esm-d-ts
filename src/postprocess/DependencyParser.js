@@ -13,7 +13,7 @@ export class DependencyParser
    /**
     * Defines the declaration types that are included in the `dependencies` GraphAnalysis.
     *
-    * @type {Set<import('./').DependencyNodes>}
+    * @type {Set<import('./types').DependencyNodes>}
     */
    static #defaultDependencyTypes = new Set([
       ClassDeclaration,
@@ -26,11 +26,11 @@ export class DependencyParser
    /**
     * @param {import('ts-morph').SourceFile} sourceFile - DTS source file to parse.
     *
-    * @param {Set<import('./').DependencyNodes>} [typeSet] - The declaration types to parse.
+    * @param {Set<import('./types').DependencyNodes>} [typeSet] - The declaration types to parse.
     *
     * @returns {({
     *    graph: import('cytoscape').ElementDefinition[],
-    *    nodes: Map<string, import('./').DependencyNodes>
+    *    nodes: Map<string, import('./types').DependencyNodes>
     * })} Dependency graph and nodes.
     */
    static parse(sourceFile, typeSet = this.#defaultDependencyTypes)
@@ -40,7 +40,7 @@ export class DependencyParser
       /** @type {import('cytoscape').ElementDefinition[]} */
       const graph = [];
 
-      /** @type {Map<string, import('./').DependencyNodes>} */
+      /** @type {Map<string, import('./types').DependencyNodes>} */
       const nodes = new Map();
 
       // Process each child nodes.
