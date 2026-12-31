@@ -47,7 +47,7 @@ limitations when it comes to correcting pre-emit concerns.
 
 - Breaking change: Previously, `esm-d-ts` had a custom transformer to support `@implements` with `import types`. This
 functionality no longer works due to TS API limitations, _but_ TS 7.1 supports `@import` which can be used with
-`@implements` for ESM code. Any usage of `import types` with `@implement` should switch to using `@import`.
+`@implements` for ESM code. Any usage of `import types` with `@implements` should switch to using `@import`.
 
 ### (0.4.0):
 - Typescript `6.x` support. For Typescript `5.x` support use `esm-d-ts` `0.3.x`.
